@@ -1,0 +1,962 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Карта мира физики — 7 класс</title>
+  <style>
+    :root{
+      --nav:#083c66;
+      --sky1:#bfe9ff;
+      --sky2:#e9fbff;
+      --paper:#fff8dc;
+      --paper2:#fff3c4;
+      --sand:#f2d16b;
+      --border:#8b5a2b;
+      --accent:#ffcc66;
+      --accent2:#ffb347;
+      --text:#102033;
+      --muted:#3b4a5e;
+      --shadow: 0 14px 28px rgba(0,0,0,.22);
+      --radius: 22px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: linear-gradient(180deg, var(--sky1), var(--sky2));
+      color: var(--text);
+    }
+    header{
+      background: var(--nav);
+      color: #fff;
+      padding: 18px 16px 14px;
+      text-align:center;
+    }
+    header h1{
+      margin:0;
+      font-size: clamp(22px, 2.6vw, 34px);
+      letter-spacing: .2px;
+    }
+    header p{
+      margin:8px 0 0;
+      opacity:.9;
+      font-size: 13px;
+    }
+    .wrap{
+      max-width: 1280px;
+      margin: 18px auto 26px;
+      padding: 0 16px;
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      align-items:start;
+    }
+    @media (max-width: 980px){ .wrap{grid-template-columns:1fr} }
+
+    .card{
+      background: var(--paper);
+      border: 4px solid var(--border);
+      border-radius: calc(var(--radius) + 10px);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .cardTop{
+      display:flex;
+      gap:12px;
+      align-items:center;
+      justify-content:space-between;
+      padding: 12px 14px;
+      border-bottom: 2px solid rgba(139,90,43,.35);
+      background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,.15));
+    }
+    .hint{font-size:12px;color: rgba(16,32,51,.75); line-height:1.25}
+    .controls{display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end; align-items:center}
+    .btn{
+      padding: 10px 12px;
+      border-radius: 999px;
+      border: 2px solid rgba(139,90,43,.55);
+      background: rgba(255,255,255,.45);
+      cursor:pointer;
+      transition: transform .12s ease, filter .12s ease, background .12s ease;
+      user-select:none;
+      font-weight: 650;
+    }
+    .btn:hover{transform: translateY(-1px); filter: brightness(1.05); background: rgba(255,255,255,.7)}
+    .btn:active{transform: translateY(0)}
+    .search{
+      min-width: 220px;
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 999px;
+      border: 2px solid rgba(139,90,43,.55);
+      background: rgba(255,255,255,.65);
+      outline:none;
+      font-weight: 600;
+    }
+
+    /* Map */
+    .mapArea{ padding: 14px; }
+    .scene{
+      background: linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,.10));
+      border: 3px solid rgba(139,90,43,.35);
+      border-radius: 28px;
+      padding: 10px;
+      overflow:hidden;
+    }
+    .scene svg{min-height: 520px;}
+    @media (min-width: 980px){
+      .scene svg{min-height: 620px;}
+    }
+    svg{display:block; width:100%; height:auto}
+    .hot{cursor:pointer}
+    .hot .hit{opacity:0}
+    .hot:hover .hit{opacity:.18}
+    .label{
+      font-weight: 900;
+      font-size: 14px;
+      fill: #ffffff;
+      paint-order: stroke;
+      stroke: rgba(0,0,0,.55);
+      stroke-width: 3px;
+      user-select:none;
+      pointer-events:none;
+    }
+    .badge{
+      font-size: 11px;
+      font-weight: 800;
+      fill: #073763;
+      user-select:none;
+      pointer-events:none;
+    }
+
+    /* Panel */
+    .panelBody{ padding: 14px; }
+    .title{
+      font-size: 20px;
+      margin: 4px 0 2px;
+      text-align:center;
+      color: #073763;
+      font-weight: 950;
+    }
+    .crumbs{
+      display:flex; gap:8px; flex-wrap:wrap; justify-content:center;
+      margin: 10px 0 12px;
+    }
+    .crumb{
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 2px solid rgba(139,90,43,.35);
+      background: rgba(7,55,99,.08);
+      cursor:pointer;
+      user-select:none;
+      font-size: 12px;
+      font-weight: 750;
+    }
+    .section{
+      background: #fffdf1;
+      border: 2px solid rgba(180,95,6,.45);
+      border-radius: 18px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .section h3{
+      margin: 0 0 8px;
+      font-size: 14px;
+      color: #073763;
+      letter-spacing:.2px;
+    }
+    .section p{margin:0;color: rgba(16,32,51,.86); line-height:1.45}
+    ul{margin:8px 0 0 18px; color: rgba(16,32,51,.86); line-height:1.45}
+    .formula{
+      background:#222;
+      color:#ffd966;
+      padding:10px 12px;
+      border-radius: 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      overflow:auto;
+      border: 2px solid #fff;
+      margin-top: 8px;
+    }
+    .list{
+      display:grid;
+      gap:10px;
+      margin-top: 8px;
+    }
+    .item{
+      background: var(--paper2);
+      border: 2px solid rgba(139,90,43,.45);
+      border-radius: 18px;
+      padding: 10px 12px;
+      cursor:pointer;
+      user-select:none;
+      transition: transform .12s ease, filter .12s ease;
+    }
+    .item:hover{transform: translateY(-1px); filter: brightness(1.02)}
+    .item b{display:block; color:#073763}
+    .item span{display:block; color: rgba(16,32,51,.78); margin-top: 4px; font-size: 13px}
+
+    .quiz{
+      background: #f0f8ff;
+      border: 2px solid rgba(7,55,99,.18);
+      border-radius: 18px;
+      padding: 12px;
+    }
+    .opts{display:grid; gap:8px; margin-top:10px}
+    .opt{
+      padding:10px 12px;
+      border-radius: 14px;
+      border:2px solid rgba(7,55,99,.18);
+      background:#fff;
+      cursor:pointer;
+      font-weight: 700;
+      transition: transform .12s ease, filter .12s ease, border-color .12s ease;
+    }
+    .opt:hover{transform: translateY(-1px); filter: brightness(1.02)}
+    .opt.good{border-color: rgba(34,139,34,.45)}
+    .opt.bad{border-color: rgba(220,20,60,.45)}
+    .result{
+      margin-top: 10px;
+      font-weight: 800;
+    }
+    .chips{
+      display:flex; gap:8px; flex-wrap:wrap; justify-content:center;
+      margin-top: 10px;
+    }
+    .chip{
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 2px solid rgba(255,217,102,0.7);
+      background: rgba(7,55,99,0.45);
+      color:#fff;
+      font-size: 12px;
+      cursor:pointer;
+      user-select:none;
+      transition: transform .12s ease, filter .12s ease;
+      font-weight: 750;
+    }
+    .chip:hover{transform: translateY(-1px); filter: brightness(1.06)}
+    .empty{
+      text-align:center;
+      padding: 10px 0;
+      color: rgba(16,32,51,.8);
+      line-height: 1.5;
+    }
+    footer{
+      max-width: 1280px;
+      margin: 0 auto 18px;
+      padding: 0 16px;
+      color: rgba(16,32,51,.7);
+      font-size: 12px;
+      text-align:center;
+    }
+  </style>
+</head>
+<body>
+<header>
+  <h1>🌍 Карта мира физики</h1>
+  <p>Главный экран — модель комнаты. Кликни по объектам: откроется теория, формула, интересный факт и мини‑тест.</p>
+</header>
+
+<div class="wrap">
+  <!-- MAP -->
+  <section class="card" aria-label="Карта (комната)">
+    <div class="cardTop">
+      <div class="hint">
+        💡 Подсказка: можно искать по словам (например: «трение», «рычаг», «ρ», «g»).<br/>
+        Клик по объекту = открыть раздел.
+      </div>
+      <div class="controls">
+        <input class="search" id="search" type="search" placeholder="Поиск по темам..." />
+        <button class="btn" id="randomBtn">🎲 Случайно</button>
+        <button class="btn" id="homeBtn">🏠 Главный экран</button>
+      </div>
+    </div>
+    <div class="mapArea">
+      <div class="scene">
+        <!-- Room SVG -->
+        <svg viewBox="0 0 1200 650" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Комната">
+          
+          <g transform="scale(1.2245)">
+<!-- wall + floor -->
+          <defs>
+            <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#cfefff"/>
+              <stop offset="1" stop-color="#e9fbff"/>
+            </linearGradient>
+            <linearGradient id="floor" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#f2d16b"/>
+              <stop offset="1" stop-color="#e0b05b"/>
+            </linearGradient>
+          </defs>
+          <rect x="0" y="0" width="980" height="360" fill="url(#wall)"/>
+          <rect x="0" y="360" width="980" height="160" fill="url(#floor)"/>
+
+          <!-- window -->
+          <rect x="60" y="70" width="210" height="130" rx="18" fill="#9ad5ff" stroke="rgba(7,55,99,.25)" stroke-width="6"/>
+          <line x1="165" y1="70" x2="165" y2="200" stroke="rgba(255,255,255,.75)" stroke-width="6"/>
+          <line x1="60" y1="135" x2="270" y2="135" stroke="rgba(255,255,255,.75)" stroke-width="6"/>
+          <text x="78" y="60" class="badge">Окно</text>
+
+          <!-- shelf with book (basics) -->
+          <rect x="330" y="85" width="210" height="24" rx="10" fill="#8b5a2b" opacity=".85"/>
+          <rect x="360" y="45" width="60" height="45" rx="10" fill="#4cc9f0" stroke="rgba(0,0,0,.18)" stroke-width="3"/>
+          <rect x="426" y="45" width="60" height="45" rx="10" fill="#2a9d8f" stroke="rgba(0,0,0,.18)" stroke-width="3"/>
+          <rect x="492" y="45" width="36" height="45" rx="10" fill="#e9c46a" stroke="rgba(0,0,0,.18)" stroke-width="3"/>
+          <text x="346" y="36" class="badge">Полка</text>
+
+          <!-- table -->
+          <rect x="290" y="255" width="420" height="35" rx="16" fill="#8b5a2b" opacity=".86"/>
+          <rect x="320" y="290" width="28" height="95" rx="12" fill="#7a4e26"/>
+          <rect x="652" y="290" width="28" height="95" rx="12" fill="#7a4e26"/>
+
+          <!-- ball (gravity) -->
+          <circle cx="170" cy="300" r="34" fill="#ffcc66" stroke="rgba(0,0,0,.18)" stroke-width="4"/>
+          <path d="M160 290 Q170 275 186 284" stroke="rgba(255,255,255,.75)" stroke-width="6" fill="none" stroke-linecap="round"/>
+          <text x="125" y="350" class="badge">Мяч</text>
+
+          <!-- spring (elastic) on table -->
+          <path d="M410 236 
+                   q10 -14 20 0
+                   q10 14 20 0
+                   q10 -14 20 0
+                   q10 14 20 0
+                   q10 -14 20 0
+                   q10 14 20 0
+                   q10 -14 20 0" 
+                stroke="#6b4f2a" stroke-width="8" fill="none" stroke-linecap="round"/>
+          <circle cx="410" cy="236" r="8" fill="#6b4f2a"/>
+          <circle cx="550" cy="236" r="8" fill="#6b4f2a"/>
+          <text x="420" y="220" class="badge">Пружина</text>
+
+          <!-- car (friction) on floor -->
+          <rect x="710" y="405" width="170" height="55" rx="18" fill="#f4a261" stroke="rgba(0,0,0,.18)" stroke-width="4"/>
+          <rect x="742" y="378" width="96" height="36" rx="14" fill="#ffd06b" stroke="rgba(0,0,0,.12)" stroke-width="3"/>
+          <circle cx="750" cy="466" r="16" fill="#333"/>
+          <circle cx="845" cy="466" r="16" fill="#333"/>
+          <text x="724" y="372" class="badge">Машина</text>
+
+          <!-- barometer (pressure) -->
+          <rect x="790" y="80" width="70" height="150" rx="18" fill="#9c89b8" stroke="rgba(0,0,0,.15)" stroke-width="4"/>
+          <circle cx="825" cy="125" r="24" fill="#fff" stroke="rgba(0,0,0,.18)" stroke-width="4"/>
+          <line x1="825" y1="125" x2="840" y2="112" stroke="rgba(0,0,0,.45)" stroke-width="4" stroke-linecap="round"/>
+          <text x="772" y="60" class="badge">Барометр</text>
+
+          <!-- lever (simple mechanisms) -->
+          <polygon points="110,468 240,468 220,492 130,492" fill="#8b5a2b" opacity=".8"/>
+          <polygon points="190,420 380,450 372,472 182,442" fill="#f08080" stroke="rgba(0,0,0,.12)" stroke-width="3"/>
+          <circle cx="210" cy="460" r="18" fill="#7a4e26"/>
+          <text x="120" y="414" class="badge">Рычаг</text>
+
+          <!-- lightning bulb (work/energy) -->
+          <circle cx="620" cy="105" r="36" fill="#ffe599" stroke="rgba(0,0,0,.12)" stroke-width="4"/>
+          <path d="M620 80 L603 110 L622 110 L608 138 L638 106 L620 106 Z" fill="#b45f06" opacity=".95"/>
+          <text x="580" y="60" class="badge">Энергия</text>
+
+          <!-- Hotspots (invisible shapes + subtle highlight on hover) -->
+          <!-- 1 Basics: shelf/books -->
+          <g class="hot" data-key="basics" aria-label="Основные понятия">
+            <rect class="hit" x="342" y="30" width="200" height="95" rx="18" fill="#4cc9f0"/>
+            <text x="360" y="125" class="label">1) Понятия</text>
+          </g>
+          <!-- 2 Matter: window -->
+          <g class="hot" data-key="matter" aria-label="Строение вещества">
+            <rect class="hit" x="55" y="65" width="220" height="145" rx="18" fill="#2a9d8f"/>
+            <text x="78" y="230" class="label">2) Вещество</text>
+          </g>
+          <!-- 3 Motion: car track on floor (label near car) -->
+          <g class="hot" data-key="motion" aria-label="Механическое движение">
+            <rect class="hit" x="680" y="350" width="260" height="155" rx="18" fill="#e9c46a"/>
+            <text x="690" y="340" class="label">3) Движение</text>
+          </g>
+          <!-- 4 Interaction: ball+spring zone -->
+          <g class="hot" data-key="interaction" aria-label="Взаимодействие тел">
+            <rect class="hit" x="120" y="210" width="520" height="140" rx="22" fill="#e63946"/>
+            <text x="260" y="210" class="label">4) Взаимодействие</text>
+          </g>
+          <!-- 5 Pressure: barometer -->
+          <g class="hot" data-key="pressure" aria-label="Давление">
+            <rect class="hit" x="770" y="60" width="110" height="190" rx="22" fill="#9c89b8"/>
+            <text x="760" y="260" class="label">5) Давление</text>
+          </g>
+          <!-- 6 Work/Energy: bulb -->
+          <g class="hot" data-key="work" aria-label="Работа и энергия">
+            <rect class="hit" x="560" y="55" width="120" height="120" rx="22" fill="#f4a261"/>
+            <text x="520" y="200" class="label">6) Работа/мощн.</text>
+          </g>
+          <!-- 7 Simple machines: lever -->
+          <g class="hot" data-key="simple" aria-label="Простые механизмы">
+            <rect class="hit" x="80" y="380" width="340" height="125" rx="22" fill="#f08080"/>
+            <text x="80" y="380" class="label">7) Механизмы</text>
+          </g>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- PANEL -->
+  <aside class="card" aria-label="Окно материала">
+    <div class="cardTop">
+      <div class="hint"><b>Вложенные экраны:</b> внутри разделов открывай подпункты (как меню).</div>
+      <div class="controls">
+        <button class="btn" id="backBtn">⬅ Назад</button>
+      </div>
+    </div>
+    <div class="panelBody">
+      <div class="title" id="panelTitle">Выбери объект на карте</div>
+      <div class="crumbs" id="crumbs"></div>
+      <div id="panelContent" class="empty">
+        На главном экране изображена «комната», где можно найти разделы физики 7 класса.<br/><br/>
+        Что есть внутри каждого экрана:
+        <ul>
+          <li>краткая теория</li>
+          <li>формула (если нужна)</li>
+          <li>интересный факт</li>
+          <li>мини‑тест для проверки</li>
+        </ul>
+        <div class="chips" id="chips"></div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<footer>
+  Сделано для школьного проекта: главная схема + вложенные экраны + навигация + мини‑проверка знаний.
+</footer>
+
+<script>
+  // ===== ДЕРЕВО РАЗДЕЛОВ (включая вложенность из твоего ТЗ) =====
+  // Каждый узел может иметь children (подразделы) и/или quiz (тест).
+  const DATA = {
+    basics: {
+      title: "1. Основные понятия физики",
+      intro: "Физика изучает явления природы и законы, по которым они происходят. Мы учимся измерять величины и пользоваться единицами.",
+      formula: "Пример связи величин: v = S / t",
+      bullets: [
+        "Физические явления: наблюдение и эксперимент",
+        "Физические величины (длина, время, масса...)",
+        "Единицы СИ: м, кг, с, ...",
+        "Погрешность измерений: результат всегда приблизительный"
+      ],
+      fact: "В Международной системе (СИ) базовых единиц всего 7, а остальные — производные.",
+      quiz: {
+        q: "Как называется единица силы в СИ?",
+        options: ["Паскаль", "Ньютон", "Джоуль", "Ватт"],
+        correct: 1,
+        explain: "Сила измеряется в ньютонах (Н)."
+      },
+      keywords: ["си","измерение","величины","погрешность","ньютон"]
+    },
+
+    matter: {
+      title: "2. Основные сведения о строении вещества",
+      intro: "Все тела состоят из частиц (атомов и молекул). Частицы движутся и между ними есть промежутки.",
+      formula: "Диффузия — следствие движения молекул",
+      bullets: [
+        "Молекулы и атомы",
+        "Промежутки между частицами",
+        "Тепловое движение частиц",
+        "Диффузия: смешивание веществ без перемешивания"
+      ],
+      fact: "Запах духов распространяется по комнате из‑за диффузии в газах.",
+      quiz: {
+        q: "Как называется явление, когда вещества сами смешиваются из‑за движения частиц?",
+        options: ["Испарение", "Диффузия", "Кипение", "Конденсация"],
+        correct: 1,
+        explain: "Диффузия — смешивание из‑за хаотического движения частиц."
+      },
+      keywords: ["молекулы","атомы","диффузия","температура","частицы"]
+    },
+
+    motion: {
+      title: "3. Механическое движение",
+      intro: "Механическое движение — изменение положения тела относительно других тел с течением времени.",
+      formula: "v = S / t   и   S = v · t",
+      bullets: [
+        "Траектория, путь S и перемещение",
+        "Скорость (м/с), перевод: 1 м/с = 3,6 км/ч",
+        "Равномерное движение",
+        "Графики S(t), v(t) (можно добавить позже)"
+      ],
+      fact: "Если пройти круг и вернуться в стартовую точку, путь будет больше нуля, а перемещение равно нулю.",
+      quiz: {
+        q: "Тело прошло 100 м за 20 с. Найди скорость.",
+        options: ["2 м/с", "5 м/с", "10 м/с", "20 м/с"],
+        correct: 1,
+        explain: "v = S/t = 100/20 = 5 м/с."
+      },
+      keywords: ["движение","скорость","путь","время","траектория","v"]
+    },
+
+    interaction: {
+      title: "4. Взаимодействие тел",
+      intro: "Взаимодействие — это действие тел друг на друга. Оно может менять скорость движения или вызывать деформацию.",
+      formula: "Сила F (Н) — мера взаимодействия",
+      bullets: [
+        "Взаимодействие всегда взаимное (одно тело действует на другое)",
+        "Результат: изменение скорости или деформация",
+        "Ниже два кликабельных подпункта: «Масса, плотность, объём» и «Силы в механике»"
+      ],
+      children: ["interaction_mass", "interaction_forces"],
+      fact: "Когда ты толкаешь стену, стена тоже действует на тебя (по 3‑му закону Ньютона — позже в 8 классе).",
+      keywords: ["взаимодействие","масса","плотность","сила","трение","упругость","тяжесть"]
+    },
+
+    interaction_mass: {
+      title: "4.1 Масса, плотность, объём",
+      intro: "Масса — мера инертности. Плотность показывает, сколько массы содержится в единице объёма.",
+      formula: "ρ = m / V   (а также m = ρ·V,  V = m/ρ)",
+      bullets: [
+        "m — масса (кг), V — объём (м³), ρ — плотность (кг/м³)",
+        "Плотность помогает сравнивать материалы",
+        "Одинаковый объём разных веществ может иметь разную массу"
+      ],
+      fact: "Плотность воды ≈ 1000 кг/м³ — поэтому многие тела всплывают, если их плотность меньше.",
+      quiz: {
+        q: "Какая формула плотности верная?",
+        options: ["ρ = V/m", "ρ = m/V", "ρ = m·V", "ρ = m/t"],
+        correct: 1,
+        explain: "Плотность — масса, делённая на объём: ρ = m/V."
+      },
+      keywords: ["масса","плотность","объём","ρ","m","V"]
+    },
+
+    interaction_forces: {
+      title: "4.2 Силы в механике",
+      intro: "Силы — это меры взаимодействия тел. Сила — вектор: имеет модуль и направление.",
+      formula: "Пример: Fтяж = m·g",
+      bullets: [
+        "Единица силы — ньютон (Н)",
+        "Силы изменяют скорость или вызывают деформацию",
+        "Ниже — основные виды сил, изучаемые в 7 классе"
+      ],
+      children: ["force_grav", "force_elastic", "force_friction"],
+      fact: "Силы удобно изображать стрелками: направление стрелки — направление силы.",
+      keywords: ["сила","ньютон","вектор","тяжести","упругости","трения","g"]
+    },
+
+    force_grav: {
+      title: "4.2.1 Сила тяготения и сила тяжести",
+      intro: "Сила тяготения — притяжение между любыми телами. Сила тяжести — действие Земли на тело (частный случай).",
+      formula: "Fтяж = m · g, где g ≈ 9,8 м/с² (часто берут 10)",
+      bullets: [
+        "Сила тяготения существует между всеми телами (притяжение)",
+        "Сила тяжести направлена к центру Земли",
+        "Вес — сила, с которой тело действует на опору/подвес (может отличаться от Fтяж при ускорении)"
+      ],
+      fact: "На Луне g примерно в 6 раз меньше, поэтому там легче прыгать.",
+      quiz: {
+        q: "Какая сила заставляет мяч падать вниз?",
+        options: ["Сила упругости", "Сила трения", "Сила тяжести", "Сила сопротивления воздуха"],
+        correct: 2,
+        explain: "Падение вызывается силой тяжести."
+      },
+      keywords: ["тяготение","тяжести","вес","g","земля"]
+    },
+
+    force_elastic: {
+      title: "4.2.2 Силы упругости",
+      intro: "Сила упругости возникает при деформации (растяжении, сжатии, изгибе) и стремится вернуть тело к исходной форме.",
+      formula: "Закон Гука: Fупр = k · x",
+      bullets: [
+        "Причина: деформация тела",
+        "Направление: против деформации",
+        "k — жёсткость (Н/м), x — удлинение (м)",
+        "Примеры: пружина, резинка, амортизатор"
+      ],
+      fact: "Если растянуть пружину в 2 раза сильнее (в пределах упругости), сила упругости тоже возрастёт в 2 раза.",
+      quiz: {
+        q: "Какая сила возвращает растянутую резинку в исходное положение?",
+        options: ["Сила тяжести", "Сила упругости", "Сила трения", "Сила давления"],
+        correct: 1,
+        explain: "Возврат к форме обеспечивает сила упругости."
+      },
+      keywords: ["упругость","деформация","гука","пружина","k","x"]
+    },
+
+    force_friction: {
+      title: "4.2.3 Силы трения",
+      intro: "Трение возникает при соприкосновении поверхностей и препятствует относительному движению.",
+      formula: "Качественно: Fтр зависит от прижатия и материалов (иногда пишут Fтр = μ·N)",
+      bullets: [
+        "Трение покоя: удерживает тело от начала движения",
+        "Трение скольжения: при движении поверхностей друг по другу",
+        "Трение качения: обычно меньше трения скольжения",
+        "Как уменьшить: смазка, подшипники, гладкие поверхности",
+        "Как увеличить: шероховатость, резина, увеличить прижатие"
+      ],
+      fact: "Мы ходим благодаря трению покоя между обувью и землёй.",
+      quiz: {
+        q: "Почему машина может остановиться при торможении?",
+        options: ["Из‑за силы трения", "Из‑за силы упругости", "Из‑за силы тяжести", "Из‑за силы давления"],
+        correct: 0,
+        explain: "Торможение обеспечивается трением между шинами и дорогой."
+      },
+      keywords: ["трение","покоя","скольжения","качения","μ","N"]
+    },
+
+    pressure: {
+      title: "5. Давление",
+      intro: "Давление — сила, приходящаяся на единицу площади. В жидкостях давление растёт с глубиной.",
+      formula: "p = F / S   и   p = ρ · g · h",
+      bullets: [
+        "Единица давления: Па = Н/м²",
+        "Меньше площадь — больше давление при той же силе",
+        "Гидростатическое давление зависит от глубины h и плотности ρ",
+        "Закон Паскаля: давление передаётся по всем направлениям"
+      ],
+      fact: "Острый нож режет лучше, потому что площадь контакта маленькая, а давление большое.",
+      quiz: {
+        q: "Как увеличится давление, если площадь опоры уменьшить в 2 раза при той же силе?",
+        options: ["Уменьшится в 2 раза", "Не изменится", "Увеличится в 2 раза", "Увеличится в 4 раза"],
+        correct: 2,
+        explain: "p = F/S: если S в 2 раза меньше, p в 2 раза больше."
+      },
+      keywords: ["давление","паскаль","p","площадь","ρ","g","h"]
+    },
+
+    work: {
+      title: "6. Механическая работа и мощность. Механическая энергия.",
+      intro: "Работа совершается, когда сила вызывает перемещение. Мощность показывает, как быстро выполняется работа.",
+      formula: "A = F · S   и   N = A / t",
+      bullets: [
+        "Работа A измеряется в джоулях (Дж)",
+        "Мощность N измеряется в ваттах (Вт)",
+        "Энергия — способность совершать работу (кинетическая и потенциальная)"
+      ],
+      fact: "Лампочка 60 Вт потребляет больше энергии за то же время, чем лампочка 10 Вт.",
+      quiz: {
+        q: "F=10 Н, S=3 м. Какая работа совершена?",
+        options: ["13 Дж", "30 Дж", "3 Дж", "0,3 Дж"],
+        correct: 1,
+        explain: "A = F·S = 10·3 = 30 Дж."
+      },
+      keywords: ["работа","мощность","энергия","A","N","джоуль","ватт"]
+    },
+
+    simple: {
+      title: "7. Простые механизмы",
+      intro: "Простые механизмы помогают выиграть в силе или изменить направление силы. Обычно выигрыш в силе сопровождается проигрышем в пути.",
+      formula: "Правило рычага: F1 · l1 = F2 · l2",
+      bullets: [
+        "Рычаг, блок, наклонная плоскость",
+        "Выигрыш в силе — проигрыш в расстоянии (идеально)",
+        "КПД меньше 100% из‑за трения"
+      ],
+      fact: "Дверь — это рычаг: чем дальше от петель толкаешь, тем легче открыть.",
+      quiz: {
+        q: "Что относится к простым механизмам?",
+        options: ["Динамометр", "Рычаг", "Барометр", "Термометр"],
+        correct: 1,
+        explain: "Рычаг — простой механизм."
+      },
+      keywords: ["рычаг","блок","наклонная","плечо","кпд","механизм"]
+    }
+  };
+
+  const ROOTS = ["basics","matter","motion","interaction","pressure","work","simple"];
+  const FORCE_KEYS = ["force_grav","force_elastic","force_friction"];
+
+  // ===== STATE =====
+  let stack = []; // [{key}]
+  let currentKey = null;
+
+  // ===== DOM =====
+  const titleEl = document.getElementById("panelTitle");
+  const contentEl = document.getElementById("panelContent");
+  const crumbsEl = document.getElementById("crumbs");
+  const searchEl = document.getElementById("search");
+
+  // map clicks
+  document.querySelectorAll(".hot").forEach(h => {
+    h.addEventListener("click", () => openNode(h.dataset.key, true));
+  });
+
+  document.getElementById("homeBtn").addEventListener("click", () => goHome());
+  document.getElementById("backBtn").addEventListener("click", () => goBack());
+  document.getElementById("randomBtn").addEventListener("click", () => {
+    const k = ROOTS[Math.floor(Math.random()*ROOTS.length)];
+    openNode(k, true);
+  });
+
+  // ===== RENDER =====
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, m => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+    }[m]));
+  }
+
+  function renderCrumbs(){
+    crumbsEl.innerHTML = "";
+    if(stack.length === 0) return;
+
+    const home = document.createElement("div");
+    home.className = "crumb";
+    home.textContent = "🏠 Главный экран";
+    home.addEventListener("click", goHome);
+    crumbsEl.appendChild(home);
+
+    stack.forEach((s, i) => {
+      const node = DATA[s.key];
+      const c = document.createElement("div");
+      c.className = "crumb";
+      // короткое имя
+      let label = node.title.replace(/^\d+(\.\d+)*\.\s*/,"").replace(/^\d+\)\s*/,"");
+      if(label.length > 26) label = label.slice(0, 26) + "…";
+      c.textContent = "› " + label;
+      c.addEventListener("click", () => {
+        stack = stack.slice(0, i+1);
+        openNode(s.key, false);
+      });
+      crumbsEl.appendChild(c);
+    });
+  }
+
+  function renderQuiz(q){
+    if(!q) return "";
+    const opts = q.options.map((o, idx) => `
+      <div class="opt" data-idx="${idx}">${esc(o)}</div>
+    `).join("");
+    return `
+      <div class="section">
+        <h3>✅ Мини‑тест</h3>
+        <div class="quiz">
+          <div><b>${esc(q.q)}</b></div>
+          <div class="opts" id="opts">${opts}</div>
+          <div class="result" id="result"></div>
+        </div>
+      </div>
+    `;
+  }
+
+  function wireQuiz(q){
+    if(!q) return;
+    const opts = document.getElementById("opts");
+    const result = document.getElementById("result");
+    if(!opts || !result) return;
+
+    opts.querySelectorAll(".opt").forEach(el => {
+      el.addEventListener("click", () => {
+        const idx = Number(el.dataset.idx);
+        opts.querySelectorAll(".opt").forEach(o => o.classList.remove("good","bad"));
+        if(idx === q.correct){
+          el.classList.add("good");
+          result.textContent = "Верно! 👍 " + (q.explain ? q.explain : "");
+          result.style.color = "green";
+        }else{
+          el.classList.add("bad");
+          const correctText = q.options[q.correct];
+          result.textContent = "Неверно. Правильный ответ: " + correctText + ". " + (q.explain ? q.explain : "");
+          result.style.color = "crimson";
+        }
+      });
+    });
+  }
+
+  function renderNode(key){
+    const n = DATA[key];
+    if(!n) return;
+
+    titleEl.textContent = n.title;
+
+    const bullets = (n.bullets || []).map(x => `<li>${esc(x)}</li>`).join("");
+    const children = (n.children || []).map(childKey => {
+      const ch = DATA[childKey];
+      return `
+        <div class="item" data-child="${esc(childKey)}">
+          <b>${esc(ch.title)}</b>
+          <span>${esc(ch.intro || "")}</span>
+        </div>
+      `;
+    }).join("");
+
+    const chips = (n.keywords || []).slice(0, 10).map(w => `<span class="chip" data-chip="${esc(w)}">${esc(w)}</span>`).join("");
+
+    contentEl.innerHTML = `
+      <div class="section">
+        <h3>📘 Теория</h3>
+        <p>${esc(n.intro || "")}</p>
+        ${bullets ? `<ul>${bullets}</ul>` : ""}
+        ${n.formula ? `<div class="formula">${esc(n.formula)}</div>` : ""}
+      </div>
+
+      ${n.fact ? `
+      <div class="section">
+        <h3>✨ Интересный факт</h3>
+        <p>${esc(n.fact)}</p>
+      </div>` : ""}
+
+      ${(n.children && n.children.length) ? `
+      <div class="section">
+        <h3>📌 Подразделы</h3>
+        <div class="list">${children}</div>
+      </div>` : ""}
+
+      ${(key==="interaction_forces") ? `
+      <div class="section">
+        <h3>➡️ Виды сил (кликабельно)</h3>
+        <div class="list">
+          <div class="item" data-child="force_grav"><b>4.2.1 Сила тяготения и сила тяжести</b><span>Почему тела притягиваются и почему мяч падает вниз.</span></div>
+          <div class="item" data-child="force_elastic"><b>4.2.2 Силы упругости</b><span>Пружина, резинка, деформация и закон Гука.</span></div>
+          <div class="item" data-child="force_friction"><b>4.2.3 Силы трения</b><span>Трение покоя, скольжения и качения. Как увеличить/уменьшить.</span></div>
+        </div>
+      </div>` : ""}
+
+      ${(FORCE_KEYS.includes(key)) ? `
+      <div class="section">
+        <h3>⬅️➡️ Следующая/предыдущая сила</h3>
+        <div class="controls" style="justify-content:center;">
+          <button class="btn" id="prevForce">⬅ Предыдущая</button>
+          <button class="btn" id="nextForce">Следующая ➡</button>
+        </div>
+        <div class="hint" style="text-align:center;margin-top:8px;">
+          Можно листать виды сил по порядку.
+        </div>
+      </div>` : ""}
+
+      ${renderQuiz(n.quiz)}
+
+      <div class="chips">${chips}</div>
+    `;
+
+    // wire children
+    contentEl.querySelectorAll("[data-child]").forEach(el => {
+      el.addEventListener("click", () => {
+        const ck = el.getAttribute("data-child");
+        if(!ck) return;
+        openNode(ck, true);
+      });
+    });
+
+    // wire chips => search
+    contentEl.querySelectorAll("[data-chip]").forEach(el => {
+      el.addEventListener("click", () => {
+        searchEl.value = el.getAttribute("data-chip");
+        applySearch();
+      });
+    });
+
+    wireQuiz(n.quiz);
+
+    // навигация по видам сил
+    if(FORCE_KEYS.includes(key)){
+      const idx = FORCE_KEYS.indexOf(key);
+      const prev = FORCE_KEYS[(idx - 1 + FORCE_KEYS.length) % FORCE_KEYS.length];
+      const next = FORCE_KEYS[(idx + 1) % FORCE_KEYS.length];
+      const prevBtn = document.getElementById("prevForce");
+      const nextBtn = document.getElementById("nextForce");
+      if(prevBtn) prevBtn.addEventListener("click", () => openNode(prev, true));
+      if(nextBtn) nextBtn.addEventListener("click", () => openNode(next, true));
+    }
+  }
+
+  function openNode(key, push){
+    if(!DATA[key]) return;
+    currentKey = key;
+    if(push){
+      stack.push({key});
+    }
+    renderCrumbs();
+    renderNode(key);
+    // scroll to panel on small screens
+    if(window.innerWidth < 980){
+      document.querySelector('aside.card').scrollIntoView({behavior:'smooth', block:'start'});
+    }
+  }
+
+  function goBack(){
+    if(stack.length <= 1){
+      goHome();
+      return;
+    }
+    stack.pop();
+    const last = stack[stack.length - 1];
+    currentKey = last.key;
+    renderCrumbs();
+    renderNode(currentKey);
+  }
+
+  function goHome(){
+    stack = [];
+    currentKey = null;
+    renderCrumbs();
+    titleEl.textContent = "Выбери объект на карте";
+    contentEl.innerHTML = `
+      <div class="empty">
+        На главном экране изображена «комната», где можно найти разделы физики 7 класса.<br/><br/>
+        Что есть внутри каждого экрана:
+        <ul>
+          <li>краткая теория</li>
+          <li>формула (если нужна)</li>
+          <li>интересный факт</li>
+          <li>мини‑тест для проверки</li>
+        </ul>
+        <div class="section">
+          <h3>📚 Разделы программы (быстрый переход)</h3>
+          <div class="list">
+            <div class="item" data-child="basics"><b>1. Основные понятия физики</b><span>Измерения, величины, СИ.</span></div>
+            <div class="item" data-child="matter"><b>2. Основные сведения о строении вещества</b><span>Молекулы, атомы, диффузия.</span></div>
+            <div class="item" data-child="motion"><b>3. Механическое движение</b><span>Путь, время, скорость.</span></div>
+            <div class="item" data-child="interaction"><b>4. Взаимодействие тел</b><span>Масса/плотность/объём и силы.</span></div>
+            <div class="item" data-child="pressure"><b>5. Давление</b><span>p=F/S, давление в жидкостях.</span></div>
+            <div class="item" data-child="work"><b>6. Механическая работа и мощность. Механическая энергия.</b><span>A=F·S, N=A/t, энергия.</span></div>
+            <div class="item" data-child="simple"><b>7. Простые механизмы</b><span>Рычаг, блок, наклонная плоскость.</span></div>
+          </div>
+        </div>
+    
+        <div class="chips" id="chips">
+          <span class="chip" data-chip="сила">сила</span>
+          <span class="chip" data-chip="трение">трение</span>
+          <span class="chip" data-chip="давление">давление</span>
+          <span class="chip" data-chip="скорость">скорость</span>
+          <span class="chip" data-chip="ρ">ρ</span>
+          <span class="chip" data-chip="g">g</span>
+          <span class="chip" data-chip="рычаг">рычаг</span>
+        </div>
+      </div>
+    `;
+    contentEl.querySelectorAll("[data-chip]").forEach(el => {
+      el.addEventListener("click", () => {
+        searchEl.value = el.getAttribute("data-chip");
+        applySearch();
+      });
+    });
+
+    // быстрый переход по разделам
+    contentEl.querySelectorAll("[data-child]").forEach(el => {
+      el.addEventListener("click", () => {
+        const ck = el.getAttribute("data-child");
+        if(ck) openNode(ck, true);
+      });
+    });
+  }
+
+  // ===== SEARCH =====
+  function nodeHasQuery(key, q){
+    const n = DATA[key];
+    if(!n) return false;
+    const hay = (n.title + " " + (n.intro||"") + " " + (n.formula||"") + " " + (n.fact||"") + " " +
+                (n.bullets||[]).join(" ") + " " + (n.keywords||[]).join(" ") +
+                " " + ((n.quiz && (n.quiz.q + " " + (n.quiz.options||[]).join(" "))) || "")
+              ).toLowerCase();
+    if(hay.includes(q)) return true;
+    return (n.children || []).some(ch => nodeHasQuery(ch, q));
+  }
+
+  function applySearch(){
+    const q = searchEl.value.trim().toLowerCase();
+    document.querySelectorAll(".hot").forEach(h => {
+      const key = h.dataset.key;
+      const match = !q ? true : nodeHasQuery(key, q);
+      // dim by toggling opacity via setting style
+      h.style.opacity = match ? "1" : "0.22";
+    });
+  }
+  searchEl.addEventListener("input", applySearch);
+
+  // start
+  goHome();
+</script>
+</body>
+</html>
